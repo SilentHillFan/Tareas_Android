@@ -5,12 +5,17 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -31,14 +36,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /**
  * Practica 13 - Manejo de Sensores.
  *
- * Captura las lecturas del acelerometro en los tres ejes (X, Y y Z) y las
- * muestra en vivo en la interfaz.
+ * Pantalla que hace dos cosas a la vez:
+ *   1. Mueve una burbuja dentro de un circulo como un "nivel de burbuja".
+ *   2. Muestra en tiempo real los valores de los ejes X, Y y Z.
  *
  * DisposableEffect enciende el sensor cuando la pantalla se abre y lo apaga
  * en onDispose cuando la pantalla se cierra, para no gastar bateria.
@@ -47,18 +56,50 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun BurbujaScreen(sensorManager: SensorManager) {
 
+    // Posicion de la burbuja (nivel)
+    var offsetX by remember { mutableFloatStateOf(0f) }
+    var offsetY by remember { mutableFloatStateOf(0f) }
+
     // Lectura cruda de los tres ejes
     var ejeX by remember { mutableFloatStateOf(0f) }
     var ejeY by remember { mutableFloatStateOf(0f) }
     var ejeZ by remember { mutableFloatStateOf(0f) }
 
+    // Factor de sensibilidad de la burbuja
+    val sensibilidad = 50f
+
+    // Limite del circulo exterior (250dp / 2 = 125 aprox)
+    val radioMaximo = 250f
+
     DisposableEffect(Unit) {
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent?) {
                 event?.let {
-                    ejeX = it.values[0]
-                    ejeY = it.values[1]
-                    ejeZ = it.values[2]
+                    val x = it.values[0]
+                    val y = it.values[1]
+                    val z = it.values[2]
+
+                    // 1. Lectura en vivo de los tres ejes
+                    ejeX = x
+                    ejeY = y
+                    ejeZ = z
+
+                    // 2. Burbuja: se desplaza segun X e Y con sensibilidad
+                    val rawX = -x * sensibilidad
+                    val rawY = y * sensibilidad
+
+                    // Distancia real desde el centro (Teorema de Pitagoras)
+                    val distancia = sqrt((rawX * rawX) + (rawY * rawY))
+
+                    if (distancia > radioMaximo) {
+                        // Se mantiene la burbuja justo en la orilla
+                        val proporcion = radioMaximo / distancia
+                        offsetX = rawX * proporcion
+                        offsetY = rawY * proporcion
+                    } else {
+                        offsetX = rawX
+                        offsetY = rawY
+                    }
                 }
             }
 
@@ -87,26 +128,56 @@ fun BurbujaScreen(sensorManager: SensorManager) {
             )
         }
     ) { paddingValues ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .background(Color.DarkGray)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.Center
+                .background(Color.DarkGray),
+            contentAlignment = Alignment.Center
         ) {
+
+            // Circulo exterior + burbuja
+            Box(
+                modifier = Modifier
+                    .size(250.dp)
+                    .border(4.dp, Color.White, CircleShape)
+                    .background(Color.Black, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                // Anillo de referencia en el centro
+                Box(
+                    modifier = Modifier
+                        .size(50.dp)
+                        .border(2.dp, Color.Red, CircleShape)
+                )
+
+                // La burbuja verde que se mueve con los ejes X e Y
+                Box(
+                    modifier = Modifier
+                        .offset { IntOffset(offsetX.roundToInt(), offsetY.roundToInt()) }
+                        .size(40.dp)
+                        .background(Color(0xFF00FF00), CircleShape)
+                )
+            }
+
+            // Lectura de los tres ejes
             Card(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 24.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = Color(0xE6101820))
             ) {
                 Column(
-                    modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
                         text = "ACELEROMETRO",
                         color = Color(0xFF80CBC4),
-                        fontSize = 14.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 2.sp
                     )
