@@ -44,6 +44,21 @@
                     android:scheme="practica15" />
             </intent-filter>
         </activity>
+
+        <!-- Parte B: recepcion de mensajes de Firebase Cloud Messaging.
+             onMessageReceived se ejecuta en primer y segundo plano. -->
+        <service
+            android:name=".MiFirebaseMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <!-- Canal que usa el sistema cuando la app esta en segundo plano -->
+        <meta-data
+            android:name="firebase_messaging_default_notification_channel"
+            android:value="canal_urgente" />
     </application>
 
 </manifest>

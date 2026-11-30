@@ -35,20 +35,26 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.example.practica15.EstadoFirebase
 import com.example.practica15.NotificacionHelper
+import com.google.firebase.messaging.FirebaseMessaging
 
 private val Fondo = Color(0xFF101820)
 private val Teal = Color(0xFF80CBC4)
@@ -176,6 +182,120 @@ fun PantallaInicio() {
                     ) {
                         Text(text = "Solicitar permiso")
                     }
+                }
+            }
+        }
+
+        // ---------- Firebase Cloud Messaging ----------
+        val tokenFcm by EstadoFirebase.token.collectAsState()
+        val payloadRecibido by EstadoFirebase.ultimoPayload.collectAsState()
+        val errorFcm by EstadoFirebase.ultimoError.collectAsState()
+        val clipboard = LocalClipboardManager.current
+        var intentosToken by remember { mutableIntStateOf(0) }
+        var copiado by remember { mutableStateOf(false) }
+
+        // Se solicita el token del dispositivo para poder enviarle mensajes
+        // de prueba desde Firebase Console o Postman
+        LaunchedEffect(intentosToken) {
+            try {
+                FirebaseMessaging.getInstance().token.addOnCompleteListener { tarea ->
+                    if (tarea.isSuccessful) {
+                        EstadoFirebase.actualizarToken(tarea.result)
+                    } else {
+                        EstadoFirebase.registrarError(
+                            tarea.exception?.message ?: "No se pudo obtener el token"
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                EstadoFirebase.registrarError(
+                    e.message ?: "Firebase no esta configurado en el proyecto"
+                )
+            }
+        }
+
+        Text(
+            text = "FIREBASE CLOUD MESSAGING",
+            color = Teal,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 2.sp,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xE61A2634))
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "TOKEN DEL DISPOSITIVO",
+                    color = Color.White.copy(alpha = 0.6f),
+                    fontSize = 12.sp,
+                    letterSpacing = 1.sp
+                )
+                Text(
+                    text = tokenFcm ?: "Obteniendo token...",
+                    color = if (tokenFcm != null) Naranja else Color.White.copy(alpha = 0.5f),
+                    fontSize = 12.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            tokenFcm?.let {
+                                clipboard.setText(AnnotatedString(it))
+                                copiado = true
+                            }
+                        },
+                        enabled = tokenFcm != null,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(text = if (copiado) "Copiado" else "Copiar token", fontSize = 12.sp)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            copiado = false
+                            intentosToken++
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(text = "Actualizar", fontSize = 12.sp)
+                    }
+                }
+
+                // Ultimo data payload recibido desde Firebase Console
+                if (payloadRecibido != null) {
+                    Text(
+                        text = "ULTIMO DATA PAYLOAD RECIBIDO",
+                        color = Color.White.copy(alpha = 0.6f),
+                        fontSize = 12.sp,
+                        letterSpacing = 1.sp
+                    )
+                    payloadRecibido!!.forEach { (clave, valor) ->
+                        Text(
+                            text = "$clave: $valor",
+                            color = Teal,
+                            fontSize = 12.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                }
+
+                errorFcm?.let {
+                    Text(
+                        text = it,
+                        color = Naranja,
+                        fontSize = 12.sp,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
         }

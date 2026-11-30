@@ -38,6 +38,7 @@ object NotificacionHelper {
     // Extras que viajan en el PendingIntent
     const val EXTRA_PANTALLA = "pantalla"
     const val EXTRA_ID = "id"
+    const val EXTRA_ORIGEN = "origen"
 
     /** Crea los canales de notificacion. Se llama una sola vez al iniciar. */
     fun crearCanales(context: Context) {
@@ -99,6 +100,7 @@ object NotificacionHelper {
      * @param canalId uno de [CANAL_URGENTE], [CANAL_NORMAL] o [CANAL_BAJA]
      * @param pantalla destino interno al que lleva el toque sobre la notificacion
      * @param idDato dato que viaja hasta esa pantalla
+     * @param origen describe de donde vino: notificacion local o push de FCM
      */
     fun disparar(
         context: Context,
@@ -107,14 +109,15 @@ object NotificacionHelper {
         texto: String,
         canalId: String,
         pantalla: String = "local",
-        idDato: String = "0"
+        idDato: String = "0",
+        origen: String = "notificacion local"
     ) {
         if (!puedeNotificar(context)) {
             Log.w(TAG, "Notificacion bloqueada: sin permiso o bandeja desactivada")
             return
         }
 
-        val contenido = crearPendingIntent(context, pantalla, idDato)
+        val contenido = crearPendingIntent(context, pantalla, idDato, origen)
 
         val notificacion = NotificationCompat.Builder(context, canalId)
             .setSmallIcon(R.drawable.ic_notificacion)
@@ -141,9 +144,12 @@ object NotificacionHelper {
     private fun crearPendingIntent(
         context: Context,
         pantalla: String,
-        id: String
+        id: String,
+        origen: String
     ): PendingIntent {
-        val destino = Uri.parse("practica15://detalle/$pantalla?id=$id")
+        val destino = Uri.parse(
+            "practica15://detalle/$pantalla?id=$id&origen=${Uri.encode(origen)}"
+        )
 
         val intent = Intent(Intent.ACTION_VIEW, destino).apply {
             setClass(context, MainActivity::class.java)
@@ -152,7 +158,7 @@ object NotificacionHelper {
                     Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
 
-        val codigoSolicitud = (pantalla + id).hashCode()
+        val codigoSolicitud = (pantalla + id + origen).hashCode()
 
         return PendingIntent.getActivity(
             context,

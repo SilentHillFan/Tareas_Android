@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    // Parte B: vincula el proyecto con Firebase usando google-services.json
+    alias(libs.plugins.google.services)
 }
 
 android {
@@ -49,6 +51,10 @@ dependencies {
     // --- Practica 15: navegacion interna (destino de la notificacion y deep link) ---
     implementation(libs.androidx.navigation.compose)
     implementation(libs.material.icons.extended)
+
+    // --- Practica 15: Parte B, Firebase Cloud Messaging ---
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
 
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))

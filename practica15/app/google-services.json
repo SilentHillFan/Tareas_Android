@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "310599957209",
+    "project_id": "practica-15-ayala",
+    "storage_bucket": "practica-15-ayala.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:310599957209:android:6d7552349f065a7e6a1cc8",
+        "android_client_info": {
+          "package_name": "com.example.practica15"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA-oMOR1BNLcnRwCV2Sg29SFDC1aJQUdNs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
