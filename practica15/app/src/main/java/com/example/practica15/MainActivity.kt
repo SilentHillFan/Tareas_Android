@@ -3,7 +3,6 @@ package com.example.practica15
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -23,8 +22,6 @@ import com.example.practica15.ui.PantallaDetalle
 import com.example.practica15.ui.PantallaInicio
 import com.example.practica15.ui.theme.practica15Theme
 import kotlinx.coroutines.delay
-
-private const val TAG = "MainActivityNav"
 
 /**
  * Practica 15 - Notificaciones locales y push.
@@ -70,18 +67,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun capturarIntent(intent: Intent?) {
-        if (intent == null) {
-            Log.d(TAG, "capturarIntent: intent nulo")
-            return
-        }
+        if (intent == null) return
         val esDestino = intent.data != null ||
                 intent.hasExtra(NotificacionHelper.EXTRA_PANTALLA)
-        Log.d(
-            TAG,
-            "capturarIntent: data=${intent.data} extras=" +
-                    "pantalla=${intent.getStringExtra(NotificacionHelper.EXTRA_PANTALLA)} " +
-                    "esDestino=$esDestino componente=${intent.component}"
-        )
         if (esDestino) intentPendiente.value = intent
     }
 }
@@ -113,11 +101,6 @@ private fun AppNavegacion(
         }
 
         val abierto = intent.data != null && navController.handleDeepLink(intent)
-        Log.d(
-            TAG,
-            "navegacion: data=${intent.data} handleDeepLink=$abierto " +
-                    "destinoActual=${navController.currentDestination?.route}"
-        )
 
         if (!abierto) {
             // Respaldo si el deep link no coincide: se navega con los extras
